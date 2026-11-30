@@ -11,6 +11,8 @@ type Order = {
   price: number;
   status: string;
   created_at: string;
+  delivery_file_url: string | null;
+  delivery_note: string | null;
   services?: {
     title: string;
   } | null;
@@ -34,6 +36,8 @@ export default function FreelancerOrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [note, setNote] = useState<Record<string, string>>({});
 
   useEffect(() => {
     fetchOrders();
@@ -74,6 +78,46 @@ export default function FreelancerOrdersPage() {
     } else {
       alert("Gagal update status: " + error.message);
     }
+  };
+
+  const handleUpload = async (orderId: string, file: File) => {
+    setUploadingId(orderId);
+
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${orderId}/${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("order-files")
+      .upload(fileName, file);
+
+    if (uploadError) {
+      alert("Gagal upload: " + uploadError.message);
+      setUploadingId(null);
+      return;
+    }
+
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("order-files").getPublicUrl(fileName);
+
+    const { error } = await supabase
+      .from("orders")
+      .update({
+        delivery_file_url: publicUrl,
+        delivery_note: note[orderId] || null,
+        delivered_at: new Date().toISOString(),
+        status: "completed",
+      })
+      .eq("id", orderId);
+
+    if (error) {
+      alert("Gagal menyimpan: " + error.message);
+    } else {
+      alert("Hasil berhasil dikirim!");
+      fetchOrders();
+    }
+
+    setUploadingId(null);
   };
 
   if (loading) {
@@ -117,7 +161,7 @@ export default function FreelancerOrdersPage() {
                   </span>
                 </div>
 
-                {/* Tombol aksi berdasarkan status */}
+                {/* Tombol status */}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {order.status === "paid" && (
                     <>
@@ -143,15 +187,53 @@ export default function FreelancerOrdersPage() {
                       Mulai Kerjakan
                     </button>
                   )}
-                  {order.status === "in_progress" && (
-                    <button
-                      onClick={() => updateStatus(order.id, "completed")}
-                      className="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
-                    >
-                      Tandai Selesai
-                    </button>
-                  )}
                 </div>
+
+                {/* Form upload hasil (saat in_progress) */}
+                {order.status === "in_progress" && (
+                  <div className="mt-4 border-t pt-4">
+                    <p className="text-sm font-medium mb-2">Kirim Hasil Kerja</p>
+                    <textarea
+                      placeholder="Catatan untuk klien (opsional)"
+                      value={note[order.id] || ""}
+                      onChange={(e) =>
+                        setNote({ ...note, [order.id]: e.target.value })
+                      }
+                      rows={2}
+                      className="w-full border rounded px-3 py-2 text-sm mb-2"
+                    />
+                    <input
+                      type="file"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUpload(order.id, file);
+                      }}
+                      disabled={uploadingId === order.id}
+                      className="text-sm"
+                    />
+                    {uploadingId === order.id && (
+                      <p className="text-sm text-gray-500 mt-1">Mengupload...</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Sudah dikirim */}
+                {order.status === "completed" && order.delivery_file_url && (
+                  <div className="mt-4 border-t pt-4 text-sm">
+                    <p className="text-green-600 font-medium">Hasil sudah dikirim</p>
+                    {order.delivery_note && (
+                      <p className="text-gray-600 mt-1">{order.delivery_note}</p>
+                    )}
+                    <a
+                      href={order.delivery_file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline mt-1 inline-block"
+                    >
+                      Lihat file →
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -12,6 +12,8 @@ type Order = {
   price: number;
   status: string;
   created_at: string;
+  delivery_file_url: string | null;
+  delivery_note: string | null;
   services?: {
     title: string;
   } | null;
@@ -86,10 +88,8 @@ export default function KlienOrdersPage() {
         return;
       }
 
-      // Buka popup Midtrans Snap
       window.snap.pay(data.token, {
         onSuccess: async function () {
-          // Update status order jadi paid
           await supabase
             .from("orders")
             .update({ status: "paid" })
@@ -104,9 +104,7 @@ export default function KlienOrdersPage() {
         onError: function () {
           alert("Pembayaran gagal.");
         },
-        onClose: function () {
-          // User menutup popup tanpa bayar
-        },
+        onClose: function () {},
       });
     } catch {
       alert("Terjadi kesalahan.");
@@ -125,7 +123,6 @@ export default function KlienOrdersPage() {
 
   return (
     <>
-      {/* Script Midtrans Snap */}
       <Script
         src="https://app.sandbox.midtrans.com/snap/snap.js"
         data-client-key={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY}
@@ -164,6 +161,28 @@ export default function KlienOrdersPage() {
                     </span>
                   </div>
 
+                  {/* Hasil dari freelancer */}
+                  {order.status === "completed" && order.delivery_file_url && (
+                    <div className="mt-3 p-3 bg-green-50 rounded text-sm">
+                      <p className="font-medium text-green-700">
+                        Hasil sudah tersedia
+                      </p>
+                      {order.delivery_note && (
+                        <p className="text-gray-600 mt-1">
+                          {order.delivery_note}
+                        </p>
+                      )}
+                      <a
+                        href={order.delivery_file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-2 text-blue-600 hover:underline font-medium"
+                      >
+                        Download Hasil →
+                      </a>
+                    </div>
+                  )}
+
                   {/* Tombol Bayar jika status masih pending */}
                   {order.status === "pending" && (
                     <button
@@ -171,7 +190,9 @@ export default function KlienOrdersPage() {
                       disabled={payingId === order.id}
                       className="mt-4 w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 disabled:opacity-50 text-sm font-medium"
                     >
-                      {payingId === order.id ? "Memproses..." : "Bayar Sekarang"}
+                      {payingId === order.id
+                        ? "Memproses..."
+                        : "Bayar Sekarang"}
                     </button>
                   )}
                 </div>
