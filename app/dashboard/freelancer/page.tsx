@@ -14,30 +14,50 @@ export default function DashboardFreelancer() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center bg-white p-8 rounded-lg shadow max-w-md w-full">
-        <h1 className="text-2xl font-bold">Dashboard Freelancer</h1>
-        <p className="mt-2 text-gray-600">Selamat datang, Freelancer!</p>
+    <div className="min-h-screen bg-gray-50">
+      <nav className="bg-white shadow">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+          <span className="font-bold">Dashboard Freelancer</span>
+          <div className="flex gap-3 text-sm">
+            <Link href="/katalog" className="text-blue-600 hover:underline">
+              Katalog
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="text-red-600 hover:underline"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </nav>
 
-        <div className="mt-6 space-y-3">
+      <div className="max-w-4xl mx-auto px-4 py-10">
+        <h1 className="text-2xl font-bold mb-2">Selamat datang, Freelancer!</h1>
+        <p className="text-gray-600 mb-8">
+          Kelola jasa dan pesanan masuk dari sini.
+        </p>
+
+        <div className="grid sm:grid-cols-2 gap-4">
           <Link
             href="/dashboard/freelancer/services"
-            className="block w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+            className="bg-white rounded-lg shadow p-6 hover:shadow-md transition"
           >
-            Kelola Jasa Saya
+            <h2 className="font-semibold text-lg mb-1">Kelola Jasa Saya</h2>
+            <p className="text-sm text-gray-600">
+              Tambah, edit, atau hapus paket jasa yang kamu tawarkan.
+            </p>
           </Link>
+
           <Link
             href="/dashboard/freelancer/orders"
-            className="block w-full border border-blue-600 text-blue-600 py-2 rounded hover:bg-blue-50"
+            className="bg-white rounded-lg shadow p-6 hover:shadow-md transition"
           >
-            Pesanan Masuk
+            <h2 className="font-semibold text-lg mb-1">Pesanan Masuk</h2>
+            <p className="text-sm text-gray-600">
+              Terima pesanan, update status, dan kirim hasil kerja.
+            </p>
           </Link>
-          <button
-            onClick={handleLogout}
-            className="w-full px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-          >
-            Logout
-          </button>
         </div>
       </div>
     </div>
