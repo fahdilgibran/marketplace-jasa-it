@@ -21,6 +21,13 @@ type Order = {
   } | null;
 };
 
+type Review = {
+  id: string;
+  order_id: string;
+  rating: number;
+  comment: string | null;
+};
+
 const statusLabel: Record<string, string> = {
   pending: "Menunggu Pembayaran",
   paid: "Sudah Dibayar",
@@ -38,6 +45,7 @@ export default function FreelancerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
+  const [reviews, setReviews] = useState<Record<string, Review>>({});
 
   useEffect(() => {
     fetchOrders();
@@ -61,6 +69,23 @@ export default function FreelancerOrdersPage() {
 
     if (!error && data) {
       setOrders(data as Order[]);
+
+      // Ambil review untuk order-order ini
+      const orderIds = data.map((o) => o.id);
+      if (orderIds.length > 0) {
+        const { data: reviewData } = await supabase
+          .from("reviews")
+          .select("*")
+          .in("order_id", orderIds);
+
+        if (reviewData) {
+          const map: Record<string, Review> = {};
+          reviewData.forEach((r) => {
+            map[r.order_id] = r;
+          });
+          setReviews(map);
+        }
+      }
     }
     setLoading(false);
   };
@@ -79,6 +104,8 @@ export default function FreelancerOrdersPage() {
       alert("Gagal update status: " + error.message);
     }
   };
+
+  
 
   const handleUpload = async (orderId: string, file: File) => {
     setUploadingId(orderId);
@@ -218,20 +245,21 @@ export default function FreelancerOrdersPage() {
                 )}
 
                 {/* Sudah dikirim */}
-                {order.status === "completed" && order.delivery_file_url && (
-                  <div className="mt-4 border-t pt-4 text-sm">
-                    <p className="text-green-600 font-medium">Hasil sudah dikirim</p>
-                    {order.delivery_note && (
-                      <p className="text-gray-600 mt-1">{order.delivery_note}</p>
+                {/* Review dari klien */}
+                {order.status === "completed" && reviews[order.id] && (
+                  <div className="mt-3 p-3 bg-yellow-50 rounded text-sm">
+                    <p className="font-medium">
+                      Rating dari klien:{" "}
+                      <span className="text-yellow-500">
+                        {"★".repeat(reviews[order.id].rating)}
+                        {"☆".repeat(5 - reviews[order.id].rating)}
+                      </span>
+                    </p>
+                    {reviews[order.id].comment && (
+                      <p className="text-gray-600 mt-1">
+                        &quot;{reviews[order.id].comment}&quot;
+                      </p>
                     )}
-                    <a
-                      href={order.delivery_file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline mt-1 inline-block"
-                    >
-                      Lihat file →
-                    </a>
                   </div>
                 )}
               </div>

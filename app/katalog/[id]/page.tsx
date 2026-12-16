@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 
 type Service = {
@@ -18,20 +18,31 @@ type Service = {
   } | null;
 };
 
+type Review = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  profiles?: {
+    full_name: string | null;
+  } | null;
+};
+
 export default function DetailJasaPage() {
   const supabase = createClient();
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
 
   const [service, setService] = useState<Service | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [avgRating, setAvgRating] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchService();
+    fetchData();
   }, [id]);
 
-  const fetchService = async () => {
+  const fetchData = async () => {
     const { data, error } = await supabase
       .from("services")
       .select("*, profiles(full_name)")
@@ -41,9 +52,28 @@ export default function DetailJasaPage() {
 
     if (error || !data) {
       setService(null);
-    } else {
-      setService(data as Service);
+      setLoading(false);
+      return;
     }
+
+    setService(data as Service);
+
+    // Ambil review
+    const { data: reviewData } = await supabase
+      .from("reviews")
+      .select("*, profiles!reviews_client_id_fkey(full_name)")
+      .eq("service_id", id)
+      .order("created_at", { ascending: false });
+
+    if (reviewData) {
+      setReviews(reviewData as Review[]);
+      if (reviewData.length > 0) {
+        const avg =
+          reviewData.reduce((sum, r) => sum + r.rating, 0) / reviewData.length;
+        setAvgRating(Math.round(avg * 10) / 10);
+      }
+    }
+
     setLoading(false);
   };
 
@@ -60,7 +90,10 @@ export default function DetailJasaPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-500">Jasa tidak ditemukan.</p>
-          <Link href="/katalog" className="text-blue-600 hover:underline mt-2 inline-block">
+          <Link
+            href="/katalog"
+            className="text-blue-600 hover:underline mt-2 inline-block"
+          >
             ← Kembali ke Katalog
           </Link>
         </div>
@@ -72,7 +105,10 @@ export default function DetailJasaPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="bg-white shadow">
         <div className="max-w-3xl mx-auto px-4 py-4">
-          <Link href="/katalog" className="text-blue-600 hover:underline text-sm">
+          <Link
+            href="/katalog"
+            className="text-blue-600 hover:underline text-sm"
+          >
             ← Kembali ke Katalog
           </Link>
         </div>
@@ -85,6 +121,13 @@ export default function DetailJasaPage() {
           <p className="text-gray-500 mt-1">
             oleh {service.profiles?.full_name || "Freelancer"}
           </p>
+
+          {avgRating !== null && (
+            <p className="mt-2 text-sm">
+              <span className="text-yellow-500">★</span> {avgRating} (
+              {reviews.length} ulasan)
+            </p>
+          )}
 
           {service.category && (
             <span className="inline-block mt-3 text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded">
@@ -121,6 +164,35 @@ export default function DetailJasaPage() {
             </Link>
           </div>
         </div>
+
+        {/* Daftar Review */}
+        {reviews.length > 0 && (
+          <div className="mt-6 bg-white rounded-lg shadow p-8">
+            <h2 className="font-semibold text-lg mb-4">
+              Ulasan ({reviews.length})
+            </h2>
+            <div className="space-y-4">
+              {reviews.map((review) => (
+                <div key={review.id} className="border-b pb-4 last:border-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-yellow-500 text-sm">
+                      {"★".repeat(review.rating)}
+                      {"☆".repeat(5 - review.rating)}
+                    </span>
+                    <span className="text-sm text-gray-500">
+                      {review.profiles?.full_name || "Klien"}
+                    </span>
+                  </div>
+                  {review.comment && (
+                    <p className="text-sm text-gray-700 mt-1">
+                      {review.comment}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

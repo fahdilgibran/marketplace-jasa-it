@@ -58,6 +58,16 @@ export default function DashboardFreelancer() {
               Terima pesanan, update status, dan kirim hasil kerja.
             </p>
           </Link>
+
+          <Link
+            href="/dashboard/freelancer/analytics"
+            className="bg-white rounded-lg shadow p-6 hover:shadow-md transition sm:col-span-2"
+          >
+            <h2 className="font-semibold text-lg mb-1">Analytics & Laporan</h2>
+            <p className="text-sm text-gray-600">
+              Lihat ringkasan order, omzet, dan export laporan ke Excel.
+            </p>
+          </Link>
         </div>
       </div>
     </div>
